@@ -200,7 +200,7 @@ export const siteConfig: SiteConfig = {
   // Empty = the footer's Donate / Volunteer links email contactEmail instead.
   donationUrl: '',
   volunteerUrl: '',
-  description: 'Serving remote people of the world',
+  description: 'Subsistence Aviation Mission is a nonprofit serving remote people of the world.',
   shortDescription: 'Serving remote people of the world',
   url: 'https://my-missions.org',
   twitterHandle: '',
