@@ -20,7 +20,7 @@
 
 Expires: 2027-12-31T00:00:00.000Z
 Preferred-Languages: en
-Canonical: https://my-missions.org/.well-known/security.txt
-Canonical: https://my-missions.org/security.txt
-Policy: https://my-missions.org/vulnerability-disclosure-policy
-Acknowledgments: https://my-missions.org/security-acknowledgements
+Canonical: https://freeforcharity.github.io/FFC-EX-my-missions.org/.well-known/security.txt
+Canonical: https://freeforcharity.github.io/FFC-EX-my-missions.org/security.txt
+Policy: https://freeforcharity.github.io/FFC-EX-my-missions.org/vulnerability-disclosure-policy
+Acknowledgments: https://freeforcharity.github.io/FFC-EX-my-missions.org/security-acknowledgements
