@@ -206,7 +206,7 @@ export const siteConfig: SiteConfig = {
   twitterHandle: '',
   contactEmail: '',
   keywords: ['Subsistence Aviation Mission'],
-  themeColor: '#ffffff',
+  themeColor: '#222222',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
   social: [],
   ein: '82-4355532',
