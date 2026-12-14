@@ -194,6 +194,31 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     liftRelativeUrls(shell.slice(0, region[0]), depth) +
     block +
     liftRelativeUrls(shell.slice(region[1]), depth);
+  // The shell's <body> says "this is the front page" (WordPress: home, blog,
+  // front-page...). Themes such as Altitude Pro then make the header
+  // transparent over a hero that is no longer there, which hides the site
+  // title and menu. Give the wrapped page inner-page body classes instead.
+  out = out.replace(/<body\b[^>]*>/i, (tag) =>
+    tag.replace(/(\sclass=)(["'])([^"']*)\2/i, (m, a, q, cls) => {
+      const kept = cls
+        .split(/\s+/)
+        .filter((c) => c && !/^(?:home|blog|front-page(?:-\d+)?|featured-section)$/.test(c));
+      return `${a}${q}${['page', ...kept].join(' ')}${q}`;
+    }),
+  );
+  // A blog front page labels its post list (Twenty Seventeen: a "Posts"
+  // page-header above #primary). On a policy or 404 page that label is wrong.
+  out = out.replace(
+    /<header class=["']page-header["']>\s*<h[1-6] class=["']page-title["']>\s*Posts\s*<\/h[1-6]>\s*<\/header>/i,
+    '',
+  );
+  // The home page's menu marks its own links as the current page.
+  out = out.replace(/(<li\b[^>]*\sclass=)(["'])([^"']*)\2/gi, (m, a, q, cls) => {
+    const kept = cls
+      .split(/\s+/)
+      .filter((c) => c && !/^(?:current[-_]menu[-_]item|current_page_item)$/.test(c));
+    return `${a}${q}${kept.join(' ')}${q}`;
+  });
   const title = titleOf(policyHtml);
   if (title) out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`);
   // The shell is the home page: its canonical and description describe `/`.
@@ -249,10 +274,43 @@ export function wrapPolicyPages(outDir) {
   return done;
 }
 
+/**
+ * The site's 404 page. Next renders not-found in the template layout (FFC
+ * header, FFC contacts), so give it the clone's shell like a policy page.
+ * GitHub Pages serves 404.html at ANY missing path, so the shell's
+ * document-relative URLs cannot be lifted by a fixed depth: a <base> tag
+ * pointing at the site root makes them resolve from wherever it is served.
+ */
+export function wrapNotFoundPages(outDir, basePath = process.env.NEXT_PUBLIC_BASE_PATH || '') {
+  const shellPath = join(outDir, 'index.html');
+  if (!existsSync(shellPath)) return [];
+  const shell = readFileSync(shellPath, 'utf8');
+  const done = [];
+  for (const p of [join(outDir, '404.html'), join(outDir, '404', 'index.html')]) {
+    if (!existsSync(p)) continue;
+    const page = readFileSync(p, 'utf8');
+    if (page.includes(`id="${WRAP_MARKER}"`) || !isNextBuilt(page)) continue;
+    let wrapped = wrapPolicyPage(shell, page, null, 0);
+    if (!wrapped) continue;
+    const base = `${String(basePath).replace(/\/+$/, '')}/`;
+    wrapped = wrapped.replace(/<base\b[^>]*>/gi, '');
+    wrapped = wrapped.replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '');
+    wrapped = wrapped.replace(
+      /<head\b[^>]*>/i,
+      (h) => `${h}<base href="${base}"><meta name="robots" content="noindex">`,
+    );
+    writeFileSync(p, wrapped);
+    done.push(p);
+  }
+  return done;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const outDir = resolve(process.argv[2] || 'out');
   const done = wrapPolicyPages(outDir);
   console.log(
     `[ffc-wrap-policy-pages] ${done.length ? done.join(', ') : 'no policy pages'} wrapped in the site's own design`,
   );
+  const nf = wrapNotFoundPages(outDir);
+  console.log(`[ffc-wrap-policy-pages] 404 page ${nf.length ? 'wrapped' : 'not wrapped'}`);
 }
