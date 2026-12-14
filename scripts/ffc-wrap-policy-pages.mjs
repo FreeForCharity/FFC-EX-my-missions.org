@@ -232,7 +232,19 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     out,
     /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\b[^>]*>/gi,
   );
-  if (route) {
+  // Keep the policy page's own description and canonical. Next writes the
+  // canonical as an absolute URL that includes the base path; a root-relative
+  // "/route/" points outside the site on the github.io preview, and
+  // Lighthouse fails a relative canonical and a missing description.
+  const policy = String(policyHtml);
+  const ownDesc = /<meta\b[^>]*name=["']description["'][^>]*>/i.exec(policy);
+  const ownCanon = /<link\b[^>]*rel=["']canonical["'][^>]*href=["']https?:\/\/[^"']+["'][^>]*>/i.exec(
+    policy,
+  );
+  if (ownDesc) out = out.replace(/<\/title>/i, () => `</title>${ownDesc[0]}`);
+  if (route && ownCanon) {
+    out = out.replace(/<\/title>/i, () => `</title>${ownCanon[0]}`);
+  } else if (route) {
     out = out.replace(
       /<\/title>/i,
       () => `</title><link rel="canonical" href="/${route}${depthOverride === 0 ? '' : '/'}">`,
