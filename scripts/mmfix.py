@@ -32,10 +32,42 @@ NEW_JS = OLD_JS + (
     'd.textContent="You have opted out of sale and sharing";});'
 )
 
+# Head tags the FFC post-deploy smoke check expects on every site (the Next
+# layout adds them to template pages; the cloned WordPress pages lack them).
+# The CSP is deliberately permissive enough for the theme's inline scripts.
+CSP = (
+    "default-src 'self' https: data: blob: 'unsafe-inline'; "
+    "script-src 'self' https: 'unsafe-inline'; object-src 'none'; base-uri 'self'; "
+    "form-action 'self' https:"
+)
+HEAD_MARK = "ffc-head-meta"
+
+
+def head_tags(rel: str) -> str:
+    return (
+        f'<meta http-equiv="Content-Security-Policy" content="{CSP}" data-{HEAD_MARK}>'
+        '<meta name="referrer" content="strict-origin-when-cross-origin">'
+        '<meta name="theme-color" content="#222222">'
+        f'<link rel="manifest" href="{rel}manifest.webmanifest">'
+    )
+
+
 changed = 0
 for p in sorted(root.rglob("*.html")):
     t = p.read_text(encoding="utf-8")
     o = t
+    if HEAD_MARK not in t and "wp-theme-twentyseventeen" in t:
+        depth = len(p.relative_to(root).parts) - 1
+        rel = "../" * depth if depth else "./"
+        t = re.sub(r"(<meta charset=[^>]*>)", lambda m: m.group(1) + head_tags(rel), t, count=1)
+    # Three photos are missing on the live site too (no Wayback copy); their
+    # <img> tags point at saved WordPress 404 pages and render as broken icons.
+    t = re.sub(
+        r'<img[^>]*src="[^"]*wp-content/uploads/20\d\d/\d\d/'
+        r'(?:chevak-o|chevak-at-DuckDuckGo|lake-2665086_960_720)\.html"[^>]*/?>',
+        "",
+        t,
+    )
     t = META_RE.sub("", t)
     t = SITE_INFO_RE.sub("", t)
     if "ffc-do-not-sell" not in t:
