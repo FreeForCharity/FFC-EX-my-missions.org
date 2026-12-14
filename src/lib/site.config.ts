@@ -198,7 +198,7 @@ export const siteConfig: SiteConfig = {
   tagline: 'Subsistence Aviation Mission',
   mission: 'Serving remote people of the world',
   // Empty = the footer's Donate / Volunteer links email contactEmail instead.
-  donationUrl: '',
+  donationUrl: 'https://sam.givingfuel.com/alaska',
   volunteerUrl: '',
   description: 'Subsistence Aviation Mission is a nonprofit serving remote people of the world.',
   shortDescription: 'Serving remote people of the world',
@@ -209,10 +209,10 @@ export const siteConfig: SiteConfig = {
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
   social: [],
-  ein: '',
+  ein: '82-4355532',
   phone: { display: '', tel: '' },
   addresses: [],
-  taxStatusLabel: '',
+  taxStatusLabel: 'a US 501c3 Non Profit',
   guidestar: { sealUrl: '', profileUrl: '', directProfileUrl: '' },
   supportedBy: {
     name: 'Free For Charity',
@@ -222,17 +222,7 @@ export const siteConfig: SiteConfig = {
   // parentOrg is intentionally unset: this template is for standalone
   // charities by default. Set it only for a genuine "a project of"
   // fiscal-sponsorship relationship.
-  pending: [
-    'email',
-    'phone',
-    'address',
-    'ein',
-    'guidestar',
-    'social',
-    'team',
-    'donationUrl',
-    'volunteerUrl',
-  ],
+  pending: ['email', 'phone', 'address', 'guidestar', 'social', 'team', 'volunteerUrl'],
 }
 
 function configuredBasePath(): string {
