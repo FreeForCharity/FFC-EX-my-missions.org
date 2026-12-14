@@ -68,6 +68,22 @@ for p in sorted(root.rglob("*.html")):
         "",
         t,
     )
+    # Monthly archives: WordPress printed the crawl date as the <title>
+    # ("December 6, 2026") instead of the month. Use the month the page lists.
+    am = re.fullmatch(r"(20\d\d)/(\d\d)/index\.html", p.relative_to(root).as_posix())
+    if am:
+        import calendar
+        month = f"{calendar.month_name[int(am.group(2))]} {am.group(1)}"
+        t = re.sub(r"<title>[^<|]*\|", f"<title>{month} |", t, count=1)
+        t = re.sub(r'(<meta property="og:title" content=")[^"|]*\|', rf"\g<1>{month} |", t, count=1)
+    # The live menu links the donation page over plain http.
+    t = t.replace("http://sam.givingfuel.com/", "https://sam.givingfuel.com/")
+    # Hummingbird's dns-prefetch hints for Google Analytics/APIs/Gravatar:
+    # nothing on the copy loads from those hosts.
+    t = re.sub(r"<link rel='dns-prefetch' href='http://[^']*' />\n?", "", t)
+    # A 2018 Facebook profile photo hotlinked from fbcdn; the signed URL
+    # expired in 2018 (oe=5B492135), so it is broken on the live site too.
+    t = re.sub(r'<img[^>]*src="https://scontent[^"]*\.fbcdn\.net/[^"]*"[^>]*/?>', "", t)
     t = META_RE.sub("", t)
     t = SITE_INFO_RE.sub("", t)
     if "ffc-do-not-sell" not in t:

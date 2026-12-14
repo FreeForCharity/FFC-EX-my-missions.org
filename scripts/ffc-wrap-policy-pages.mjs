@@ -23,7 +23,7 @@
  *
  *   node scripts/ffc-wrap-policy-pages.mjs [outDir]       (default: out)
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -232,7 +232,19 @@ export function wrapPolicyPage(shellHtml, policyHtml, route, depthOverride) {
     out,
     /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script\b[^>]*>/gi,
   );
-  if (route) {
+  // Keep the policy page's own description and canonical. Next writes the
+  // canonical as an absolute URL that includes the base path; a root-relative
+  // "/route/" points outside the site on the github.io preview, and
+  // Lighthouse fails a relative canonical and a missing description.
+  const policy = String(policyHtml);
+  const ownDesc = /<meta\b[^>]*name=["']description["'][^>]*>/i.exec(policy);
+  const ownCanon = /<link\b[^>]*rel=["']canonical["'][^>]*href=["']https?:\/\/[^"']+["'][^>]*>/i.exec(
+    policy,
+  );
+  if (ownDesc) out = out.replace(/<\/title>/i, () => `</title>${ownDesc[0]}`);
+  if (route && ownCanon) {
+    out = out.replace(/<\/title>/i, () => `</title>${ownCanon[0]}`);
+  } else if (route) {
     out = out.replace(
       /<\/title>/i,
       () => `</title><link rel="canonical" href="/${route}${depthOverride === 0 ? '' : '/'}">`,
@@ -305,6 +317,45 @@ export function wrapNotFoundPages(outDir, basePath = process.env.NEXT_PUBLIC_BAS
   return done;
 }
 
+/**
+ * The captured pages carry HTTrack's canonical `href="index.html"`, a relative
+ * URL that Lighthouse fails (home SEO 92). Rewrite each to the page's absolute
+ * address. The site root (origin + base path, which changes when the custom
+ * domain's CNAME is added) is read from the privacy policy's Next-built
+ * canonical, so it always matches what this build publishes.
+ */
+export function absolutizeCanonicals(outDir) {
+  const policy = join(outDir, 'privacy-policy', 'index.html');
+  if (!existsSync(policy)) return 0;
+  const m =
+    /<link\b[^>]*rel=["']canonical["'][^>]*href=["'](https?:\/\/[^"']+?)privacy-policy\/?["']/i.exec(
+      readFileSync(policy, 'utf8'),
+    );
+  if (!m) return 0;
+  const root = m[1].endsWith('/') ? m[1] : `${m[1]}/`;
+  let n = 0;
+  const walk = (dir, rel) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) {
+        if (!/^[._]/.test(e.name)) walk(join(dir, e.name), `${rel}${e.name}/`);
+      } else if (e.name === 'index.html') {
+        const p = join(dir, e.name);
+        const html = readFileSync(p, 'utf8');
+        const out = html.replace(
+          /<link rel=(["'])canonical\1 href=(["'])index\.html\2 ?\/?>/i,
+          () => `<link rel="canonical" href="${root}${rel}" />`,
+        );
+        if (out !== html) {
+          writeFileSync(p, out);
+          n++;
+        }
+      }
+    }
+  };
+  walk(outDir, '');
+  return n;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const outDir = resolve(process.argv[2] || 'out');
   const done = wrapPolicyPages(outDir);
@@ -313,4 +364,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   );
   const nf = wrapNotFoundPages(outDir);
   console.log(`[ffc-wrap-policy-pages] 404 page ${nf.length ? 'wrapped' : 'not wrapped'}`);
+  console.log(`[ffc-wrap-policy-pages] ${absolutizeCanonicals(outDir)} canonical link(s) made absolute`);
 }
