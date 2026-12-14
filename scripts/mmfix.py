@@ -60,6 +60,14 @@ for p in sorted(root.rglob("*.html")):
         depth = len(p.relative_to(root).parts) - 1
         rel = "../" * depth if depth else "./"
         t = re.sub(r"(<meta charset=[^>]*>)", lambda m: m.group(1) + head_tags(rel), t, count=1)
+    # Three photos are missing on the live site too (no Wayback copy); their
+    # <img> tags point at saved WordPress 404 pages and render as broken icons.
+    t = re.sub(
+        r'<img[^>]*src="[^"]*wp-content/uploads/20\d\d/\d\d/'
+        r'(?:chevak-o|chevak-at-DuckDuckGo|lake-2665086_960_720)\.html"[^>]*/?>',
+        "",
+        t,
+    )
     t = META_RE.sub("", t)
     t = SITE_INFO_RE.sub("", t)
     if "ffc-do-not-sell" not in t:
