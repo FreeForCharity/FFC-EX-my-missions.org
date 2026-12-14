@@ -81,6 +81,9 @@ for p in sorted(root.rglob("*.html")):
     # Hummingbird's dns-prefetch hints for Google Analytics/APIs/Gravatar:
     # nothing on the copy loads from those hosts.
     t = re.sub(r"<link rel='dns-prefetch' href='http://[^']*' />\n?", "", t)
+    # A 2018 Facebook profile photo hotlinked from fbcdn; the signed URL
+    # expired in 2018 (oe=5B492135), so it is broken on the live site too.
+    t = re.sub(r'<img[^>]*src="https://scontent[^"]*\.fbcdn\.net/[^"]*"[^>]*/?>', "", t)
     t = META_RE.sub("", t)
     t = SITE_INFO_RE.sub("", t)
     if "ffc-do-not-sell" not in t:
