@@ -202,7 +202,7 @@ export const siteConfig: SiteConfig = {
   volunteerUrl: '',
   description: 'Subsistence Aviation Mission is a nonprofit serving remote people of the world.',
   shortDescription: 'Serving remote people of the world',
-  url: 'https://freeforcharity.github.io',
+  url: 'https://my-missions.org',
   twitterHandle: '',
   contactEmail: '',
   keywords: ['Subsistence Aviation Mission'],
